@@ -40,7 +40,29 @@ export function sessionCookieHeader(token, { clear = false } = {}) {
   return `${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`
 }
 
+/** Same bootstrap as ~/ai_seo — reads ADMIN_EMAIL + ADMIN_PASSWORD from env. */
+export async function ensureAdminSeedUser() {
+  const email = process.env.ADMIN_EMAIL?.trim()
+  const password = process.env.ADMIN_PASSWORD?.trim()
+  if (!email || !password) return
+
+  const normalized = email.toLowerCase()
+  const existing = await pool.query(
+    `SELECT id FROM "AdminUser" WHERE email = $1 LIMIT 1`,
+    [normalized],
+  )
+  if (existing.rows.length > 0) return
+
+  const id = cuidLike()
+  await pool.query(
+    `INSERT INTO "AdminUser" (id, email, "passwordHash", role, "isActive", "createdAt", "updatedAt")
+     VALUES ($1, $2, $3, 'admin', true, NOW(), NOW())`,
+    [id, normalized, hashPassword(password)],
+  )
+}
+
 export async function loginAdmin(email, password) {
+  await ensureAdminSeedUser()
   const normalized = String(email || '').trim().toLowerCase()
   const result = await pool.query(
     `SELECT id, email, "passwordHash", "isActive"
