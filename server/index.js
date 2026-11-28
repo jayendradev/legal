@@ -21,6 +21,17 @@ app.use(
 )
 app.use(express.json())
 
+// Cloudflare caches 200 JSON on this host. A cached /api/auth/me of
+// {"authenticated":false} keeps staff on the login form after a real login.
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'private, no-store, no-cache, must-revalidate')
+  res.setHeader('Pragma', 'no-cache')
+  res.setHeader('CDN-Cache-Control', 'no-store')
+  res.setHeader('Cloudflare-CDN-Cache-Control', 'no-store')
+  res.setHeader('Surrogate-Control', 'no-store')
+  next()
+})
+
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true })
 })

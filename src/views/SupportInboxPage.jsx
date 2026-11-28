@@ -3,8 +3,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import { setPageSeo } from '../seo.js'
 
 async function api(path, options = {}) {
-  const response = await fetch(path, {
+  const method = String(options.method || 'GET').toUpperCase()
+  const sep = path.includes('?') ? '&' : '?'
+  const url = method === 'GET' ? `${path}${sep}_=${Date.now()}` : path
+  const response = await fetch(url, {
     credentials: 'include',
+    cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',
       ...(options.headers || {}),
